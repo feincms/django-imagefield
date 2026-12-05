@@ -6,6 +6,11 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- The primary point of interest widget positions its point in percentages
+  of the preview, so it is no longer placed in the top left corner when the
+  widget was hidden with ``display: none`` while the page loaded (e.g. in
+  inactive tabs or content editor regions).
+
 0.26 (2026-12-05)
 ~~~~~~~~~~~~~~~~~
 

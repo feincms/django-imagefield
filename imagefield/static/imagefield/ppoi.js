@@ -1,7 +1,10 @@
 ;(() => {
-  function movePoint(point, img, x, y) {
-    point.style.left = `${img.clientWidth * x}px`
-    point.style.top = `${img.clientHeight * y}px`
+  // Percentages of the preview, which is exactly as large as the image: the
+  // point stays correct when the widget is hidden (display: none) while it is
+  // initialized, or when the image is resized.
+  function movePoint(point, x, y) {
+    point.style.left = `${x * 100}%`
+    point.style.top = `${y * 100}%`
   }
 
   function ppoiFieldFor(field) {
@@ -29,12 +32,11 @@
     if (matches) {
       movePoint(
         point,
-        img,
         Number.parseFloat(matches[1]),
         Number.parseFloat(matches[2]),
       )
     } else {
-      movePoint(point, img, 0.5, 0.5)
+      movePoint(point, 0.5, 0.5)
     }
   }
 
@@ -83,7 +85,7 @@
         const x = e.offsetX / img.clientWidth
         const y = e.offsetY / img.clientHeight
         ppoiField.value = `${x.toFixed(3)}x${y.toFixed(3)}`
-        movePoint(point, img, x, y)
+        movePoint(point, x, y)
       }
     })
 

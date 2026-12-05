@@ -7,6 +7,9 @@
   display: none;
 }
 .imagefield-preview img {
+  /* No gap below the image: the point is positioned in percentages of the
+   * preview's size. */
+  display: block;
   max-width: 100%;
 }
 .imagefield-point {
