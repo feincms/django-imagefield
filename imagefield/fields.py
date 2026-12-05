@@ -22,9 +22,9 @@ from imagefield.backends import get_backend
 from imagefield.processing import build_handler
 from imagefield.websafe import websafe
 from imagefield.widgets import (
+    PREVIEW,
     PPOIWidget,
-    cache_key,
-    cache_timeout,
+    processed_url,
     with_preview_and_ppoi,
 )
 
@@ -120,13 +120,7 @@ class VersatileImageProxy:
         ]
         if settings.IMAGEFIELD_VERSATILEIMAGEPROXY == "websafe":
             processors = websafe(processors)
-        context = self.file._process_context(processors)
-        key = cache_key(context.name)
-        url = self.file.storage.url(context.name)
-        if not cache.get(key):
-            self.file.process(processors)
-            cache.set(key, 1, timeout=cache_timeout())
-        return url
+        return processed_url(self.file, processors)
 
 
 _ProcessBase = namedtuple("_ProcessBase", "path basename")
@@ -409,9 +403,7 @@ class ImageField(models.ImageField):
         kwargs["widget"] = with_preview_and_ppoi(
             kwargs.get("widget", ClearableFileInput),
             ppoi_field=self.ppoi_field,
-            processors=self.formats.get(
-                "preview", ["default", ("thumbnail", (300, 300))]
-            ),
+            processors=self.formats.get("preview", PREVIEW),
         )
         return super().formfield(**kwargs)
 

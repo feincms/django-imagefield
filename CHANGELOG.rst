@@ -6,6 +6,14 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+- Added ``imagefield.widgets.processed_url(file, processors=None)`` for admin
+  previews in other widgets: it returns the URL of the processed image (by
+  default the ``preview`` format the PPOI widget shows) and processes it
+  unless the cache already knows that it exists. The PPOI widget and the
+  versatile image proxy use it too.
+- The PPOI widget hides the preview if processing the image fails instead of
+  pointing to a processed image which doesn't exist.
+
 0.25 (2026-11-27)
 ~~~~~~~~~~~~~~~~~
 

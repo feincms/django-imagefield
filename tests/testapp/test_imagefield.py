@@ -12,6 +12,7 @@ from django import forms
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import serializers
+from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.uploadedfile import InMemoryUploadedFile
 from django.core.management import call_command
@@ -30,6 +31,7 @@ from imagefield.fields import (
     _SealableAttribute,
 )
 from imagefield.webp import webp
+from imagefield.widgets import PREVIEW, processed_url
 from testapp.models import (
     Model,
     ModelWithOptional,
@@ -510,6 +512,34 @@ class Test(BaseTest):
                 "python-logo-e6a99ea713c8.jpg",
                 "python-logo-f26eb6811b04.jpg",
             ],
+        )
+
+    def test_processed_url(self):
+        cache.clear()
+        m = Model.objects.create(image="python-logo.jpg")
+        processors = ["default", ("thumbnail", (21, 21))]
+        url = processed_url(m.image, processors)
+        name = url.removeprefix(settings.MEDIA_URL)
+        self.assertTrue(name.startswith("__processed__/"))
+        self.assertTrue(m.image.storage.exists(name))
+
+        # The cache remembers that the processed image exists
+        with patch.object(m.image.storage, "exists", side_effect=AssertionError):
+            self.assertEqual(processed_url(m.image, processors), url)
+
+    def test_processed_url_without_image(self):
+        m = NullableImage.objects.create()
+        self.assertEqual(processed_url(m.image, m.image.field.formats["thumb"]), "")
+
+    def test_processed_url_defaults_to_preview(self):
+        cache.clear()
+        m = Model.objects.create(image="python-logo.jpg")
+        self.assertEqual(processed_url(m.image), processed_url(m.image, PREVIEW))
+
+        m = WebsafeImage.objects.create(image="python-logo.jpg")
+        self.assertEqual(
+            processed_url(m.image),
+            processed_url(m.image, m.image.field.formats["preview"]),
         )
 
     def test_nullableimage(self):

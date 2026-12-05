@@ -18,6 +18,31 @@ def cache_timeout():
     return value() if callable(value) else value
 
 
+#: Processors of the admin preview if the field has no "preview" format
+PREVIEW = ["default", ("thumbnail", (300, 300))]
+
+
+def processed_url(file, processors=None):
+    """
+    Return the URL of ``file`` processed with ``processors``, by default the
+    field's "preview" format, the image the admin widget shows
+
+    Processes the image if the cache doesn't know that it exists already. For
+    the admin and other places outside the hot path; rendering the site this
+    way would depend on the cache to stay fast.
+    """
+    if processors is None:
+        processors = file.field.formats.get("preview", PREVIEW)
+    context = file._process_context(processors)
+    if not context.name:
+        return ""
+    key = cache_key(context.name)
+    if not cache.get(key):
+        file.process(processors)
+        cache.set(key, 1, timeout=cache_timeout())
+    return file.storage.url(context.name)
+
+
 class PPOIWidget(forms.HiddenInput):
     class Media:
         css = {"screen": ("imagefield/ppoi.css",)}
@@ -38,18 +63,12 @@ class PreviewAndPPOIMixin:
         url = ""
         # name does not require a file, .url does
         if getattr(value, "name", "") and not isinstance(value, UploadedFile):
-            processors = self._unbind_processors()
-            context = value._process_context(processors)
-            key = cache_key(context.name)
-            url = value.storage.url(context.name)
-            if not cache.get(key):
-                try:
-                    value.process(processors)
-                    cache.set(key, 1, timeout=cache_timeout())
-                except Exception:
-                    # Avoid crashing here since it will not be possible to even
-                    # replace corrupted images otherwise.
-                    pass
+            try:
+                url = processed_url(value, self._unbind_processors())
+            except Exception:
+                # Avoid crashing here since it will not be possible to even
+                # replace corrupted images otherwise.
+                pass
 
         return format_html(
             '<div class="imagefield" data-ppoi-id="{ppoi}">'
