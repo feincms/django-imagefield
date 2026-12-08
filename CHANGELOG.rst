@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+0.27 (2026-12-08)
+~~~~~~~~~~~~~~~~~
+
 - The Pillow backend converts CMYK and grayscale JPEGs with an embedded ICC
   profile to sRGB through that profile instead of embedding a CMYK or gray
   profile into RGB output, which browsers cannot apply. The vips backend
