@@ -229,6 +229,24 @@ class Test(BaseTest):
         field._clear_generated_files(m)
         self.assertEqual(contents("__processed__"), [])
 
+    def test_cmyk_with_profile(self):
+        """CMYK is converted to sRGB through its embedded profile"""
+        field = Model._meta.get_field("image")
+
+        m = Model(image="cmyk-profile.jpg", ppoi="0.5x0.5")
+        path = os.path.join(settings.MEDIA_ROOT, m.image.process("desktop"))
+        with Image.open(path) as image:
+            self.assertEqual(image.mode, "RGB")
+            # The CMYK profile doesn't apply to RGB data
+            self.assertIsNone(image.info.get("icc_profile"))
+            # Cyan through the profile, not the naive (0, 255, 255)
+            for actual, expected in zip(
+                image.getpixel((5, 5)), (9, 223, 222), strict=True
+            ):
+                self.assertAlmostEqual(actual, expected, delta=8)
+
+        field._clear_generated_files(m)
+
     def test_indexed_png(self):
         """PNG with P(alette) is converted to RGBA"""
         field = Model._meta.get_field("image")
