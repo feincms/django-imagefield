@@ -545,6 +545,18 @@ class Test(BaseTest):
         with patch.object(m.image.storage, "exists", side_effect=AssertionError):
             self.assertEqual(processed_url(m.image, processors), url)
 
+    def test_processed_url_after_clearing_generated_files(self):
+        cache.clear()
+        m = Model.objects.create(image="python-logo.jpg")
+        processors = ["default", ("thumbnail", (21, 21))]
+        name = processed_url(m.image, processors).removeprefix(settings.MEDIA_URL)
+
+        # E.g. the file is overwritten under the same name
+        m.image.field._clear_generated_files(m)
+        self.assertFalse(m.image.storage.exists(name))
+        processed_url(m.image, processors)
+        self.assertTrue(m.image.storage.exists(name))
+
     def test_processed_url_without_image(self):
         m = NullableImage.objects.create()
         self.assertEqual(processed_url(m.image, m.image.field.formats["thumb"]), "")

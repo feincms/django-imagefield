@@ -10,6 +10,9 @@ Next version
   profile to sRGB through that profile instead of embedding a CMYK or gray
   profile into RGB output, which browsers cannot apply. The vips backend
   already did this.
+- Clearing the generated files also clears their cache entries, so that
+  ``processed_url()`` and the admin preview regenerate a file which has been
+  overwritten under the same name.
 
 0.26.1 (2026-12-05)
 ~~~~~~~~~~~~~~~~~~~

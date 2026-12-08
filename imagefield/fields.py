@@ -24,6 +24,7 @@ from imagefield.websafe import websafe
 from imagefield.widgets import (
     PREVIEW,
     PPOIWidget,
+    cache_key,
     processed_url,
     with_preview_and_ppoi,
 )
@@ -456,12 +457,6 @@ class ImageField(models.ImageField):
         if not filename:
             return
 
-        key = (
-            "imagefield-admin-thumb:%s"
-            % hashlib.sha256(filename.encode("utf-8")).hexdigest()
-        )
-        cache.delete(key)
-
         base = fieldfile._process_base(filename)
 
         try:
@@ -472,7 +467,9 @@ class ImageField(models.ImageField):
 
         for file in files:
             if file.startswith(base.basename):
-                fieldfile.storage.delete(os.path.join(base.path, file))
+                name = os.path.join(base.path, file)
+                fieldfile.storage.delete(name)
+                cache.delete(cache_key(name))
 
     def check(self, **kwargs):
         errors = super().check(**kwargs)
