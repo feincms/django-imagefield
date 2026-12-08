@@ -79,32 +79,24 @@ def process_jpeg(get_image):
 
 
 def _convert_to_rgb(image, context):
-    """Convert to RGB, through the embedded ICC profile if it isn't one for RGB
+    """Convert to RGB, through the embedded profile for CMYK and gray images
 
-    A CMYK or grayscale profile cannot be embedded into RGB output, so the
-    image is converted to sRGB and the profile dropped.
+    A CMYK or gray profile cannot be embedded into RGB output, so the image
+    is converted to sRGB and the profile dropped.
     """
     icc_profile = image.info.get("icc_profile")
-    if not icc_profile:
-        return image.convert("RGB")
-
-    try:
-        profile = ImageCms.ImageCmsProfile(io.BytesIO(icc_profile))
-        color_space = profile.profile.xcolor_space.strip()
-    except (OSError, ImageCms.PyCMSError):
-        context.save_kwargs.pop("icc_profile", None)
-        return image.convert("RGB")
-    if color_space == "RGB":
+    if not icc_profile or image.mode not in {"CMYK", "L", "LA"}:
         return image.convert("RGB")
 
     context.save_kwargs.pop("icc_profile", None)
-    if image.mode == "LA":
-        image = image.convert("L")
     try:
         return ImageCms.profileToProfile(
-            image, profile, ImageCms.createProfile("sRGB"), outputMode="RGB"
+            image,
+            ImageCms.ImageCmsProfile(io.BytesIO(icc_profile)),
+            ImageCms.createProfile("sRGB"),
+            outputMode="RGB",
         )
-    except ImageCms.PyCMSError:
+    except (OSError, ImageCms.PyCMSError):
         return image.convert("RGB")
 
 
