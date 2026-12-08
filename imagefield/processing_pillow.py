@@ -1,6 +1,8 @@
 """Image processors for Pillow backend."""
 
-from PIL import Image, ImageOps
+import io
+
+from PIL import Image, ImageCms, ImageOps
 
 from imagefield.backend_base import calculate_crop_box
 
@@ -70,10 +72,32 @@ def process_jpeg(get_image):
             # TODO: Could preserve grayscale ("L" mode) to save space,
             # but keeping simple conversion for now for compatibility
             if image.mode != "RGB":
-                image = image.convert("RGB")
+                image = _convert_to_rgb(image, context)
         return get_image(image, context)
 
     return processor
+
+
+def _convert_to_rgb(image, context):
+    """Convert to RGB, through the embedded profile for CMYK and gray images
+
+    A CMYK or gray profile cannot be embedded into RGB output, so the image
+    is converted to sRGB and the profile dropped.
+    """
+    icc_profile = image.info.get("icc_profile")
+    if not icc_profile or image.mode not in {"CMYK", "L", "LA"}:
+        return image.convert("RGB")
+
+    context.save_kwargs.pop("icc_profile", None)
+    try:
+        return ImageCms.profileToProfile(
+            image,
+            ImageCms.ImageCmsProfile(io.BytesIO(icc_profile)),
+            ImageCms.createProfile("sRGB"),
+            outputMode="RGB",
+        )
+    except (OSError, ImageCms.PyCMSError):
+        return image.convert("RGB")
 
 
 @register_pillow
