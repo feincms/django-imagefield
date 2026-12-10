@@ -380,10 +380,11 @@ This returns a dictionary of URLs for each defined format.
 File Deletion
 =============
 
-When an image field is cleared or a model instance is deleted, django-imagefield
-automatically removes all generated/processed images. However, the original uploaded
-file is not automatically deleted, following Django's default behavior to prevent
-accidental data loss.
+Deleting the image file, e.g. with ``instance.image.delete()``, also deletes
+its processed images. Clearing or replacing the image and deleting the model
+instance keep the original file and the processed images, following Django's
+default behavior to prevent accidental data loss and so that image values can
+be reused when copying model data.
 
 If you need to delete original files, you can implement a custom signal handler.
 See `Django's documentation on signals <https://docs.djangoproject.com/en/stable/ref/signals/#post-delete>`_
@@ -553,7 +554,7 @@ The default settings are as follows:
 
 .. code-block:: python
 
-    # Automatically generate and delete images when saving and deleting models.
+    # Automatically generate images when saving models.
     # Can either be a boolean or a list of "app.model.field" strings. It's
     # recommended to set this to False for some types of batch processing since
     # updating the images may slow things down a lot.
