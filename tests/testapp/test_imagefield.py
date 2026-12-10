@@ -65,7 +65,7 @@ class Test(BaseTest):
         self.assertContains(
             response,
             '<img class="imagefield-preview-image"'
-            ' src="/media/__processed__/beb/python-logo-6e3df744dc82.png"'
+            ' src="/media/__processed__/beb/87e/python-logo-6e3df744dc82.png"'
             ' alt=""/>',
         )
 
@@ -148,7 +148,7 @@ class Test(BaseTest):
         m = Model.objects.get()
         self.assertTrue(m.image.name)
         self.assertEqual(
-            m.image.thumb, "/media/__processed__/02a/python-logo-24f8702383e7.png"
+            m.image.thumb, "/media/__processed__/02a/a9e/python-logo-24f8702383e7.png"
         )
         with self.assertRaises(AttributeError) as cm:
             _read = m.image.not_exists
@@ -454,7 +454,7 @@ class Test(BaseTest):
         )
         self.assertEqual(
             m.image.process([("thumbnail", (20, 20))]),
-            "__processed__/d00/python-logo-43feb031c1be.jpg",
+            "__processed__/d00/898/python-logo-43feb031c1be.jpg",
         )
 
         # Same result when using a callable as processor spec:
@@ -462,7 +462,7 @@ class Test(BaseTest):
             context.processors = [("thumbnail", (20, 20))]
 
         self.assertEqual(
-            m.image.process(spec), "__processed__/d00/python-logo-43feb031c1be.jpg"
+            m.image.process(spec), "__processed__/d00/898/python-logo-43feb031c1be.jpg"
         )
         self.assertEqual(
             contents("__processed__"),
@@ -494,7 +494,7 @@ class Test(BaseTest):
         start = time.monotonic()
         m = SlowStorageImage.objects.get()
         self.assertEqual(
-            m.image.thumb, "/media/__processed__/d00/python-logo-10c070f1761f.jpg"
+            m.image.thumb, "/media/__processed__/d00/898/python-logo-10c070f1761f.jpg"
         )
         duration = time.monotonic() - start
         # No opens, no saves
@@ -521,7 +521,7 @@ class Test(BaseTest):
         )
         self.assertEqual(thumb.items, ["thumbnail", "20x20"])
         self.assertEqual(
-            f"{thumb}", "/media/__processed__/d00/python-logo-f26eb6811b04.jpg"
+            f"{thumb}", "/media/__processed__/d00/898/python-logo-f26eb6811b04.jpg"
         )
         self.assertEqual(
             contents("__processed__"),
@@ -653,7 +653,7 @@ class Test(BaseTest):
         m = WebsafeImage.objects.create(image="python-logo.tiff")
         self.assertEqual(
             "{}".format(m.image.crop["300x300"]),
-            "/media/__processed__/639/python-logo-2ebc6e32bcdb.jpg",
+            "/media/__processed__/639/cca/python-logo-2ebc6e32bcdb.jpg",
         )
 
     def test_force_does_overwrite(self):

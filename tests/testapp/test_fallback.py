@@ -14,7 +14,8 @@ class FallbackTest(BaseTest):
         # self.assertEqual(m2.image.url, "/media/python-logo.tiff")
 
         self.assertEqual(
-            m1.image.preview, "/media/__processed__/639/python-logo-2ebc6e32bcdb.jpg"
+            m1.image.preview,
+            "/media/__processed__/639/cca/python-logo-2ebc6e32bcdb.jpg",
         )
 
         self.assertEqual(contents("__processed__"), [])
@@ -24,7 +25,8 @@ class FallbackTest(BaseTest):
     def test_no_fallback(self):
         m2 = WebsafeImage.objects.create(image="python-logo.tiff")
         self.assertEqual(
-            m2.image.preview, "/media/__processed__/639/python-logo-2ebc6e32bcdb.jpg"
+            m2.image.preview,
+            "/media/__processed__/639/cca/python-logo-2ebc6e32bcdb.jpg",
         )
         self.assertEqual(contents("__processed__"), ["python-logo-2ebc6e32bcdb.jpg"])
 

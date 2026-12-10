@@ -67,3 +67,4 @@ if os.environ.get("LOG"):
     logger = logging.getLogger("imagefield")
     logger.addHandler(logging.StreamHandler())
     logger.setLevel(logging.DEBUG)
+IMAGEFIELD_BIN_DEPTH = 2
