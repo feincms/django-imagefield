@@ -37,7 +37,7 @@ class ForcePNGTest(BaseTest):
         m = Model.objects.create(image="python-logo.jpg")
         self.assertEqual(
             f"{m.image.test}",
-            "/media/__processed__/d00/python-logo-5da93aa386ab.png",
+            "/media/__processed__/d00/898/python-logo-5da93aa386ab.png",
         )
 
     def test_too_late(self):
