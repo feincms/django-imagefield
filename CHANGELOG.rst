@@ -6,6 +6,9 @@ Change log
 Next version
 ~~~~~~~~~~~~
 
+0.28 (2026-12-11)
+~~~~~~~~~~~~~~~~~
+
 - The Pillow backend converts CMYK and grayscale images with an embedded ICC
   profile to sRGB through that profile for WebP and AVIF output too, like
   for JPEG. Before, Pillow converted them without the profile and embedded
