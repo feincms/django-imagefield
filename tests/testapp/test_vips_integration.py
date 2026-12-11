@@ -5,6 +5,7 @@ with the pyvips backend.
 """
 
 import io
+import os
 from unittest.mock import patch
 
 import pyvips
@@ -17,6 +18,7 @@ from imagefield.avif import avif
 from imagefield.backends import get_backend, reset_backend
 from imagefield.processing_pillow import PILLOW_PROCESSORS
 from imagefield.processing_vips import VIPS_PROCESSORS, register_vips
+from imagefield.webp import webp
 from testapp.models import Model, WebsafeImage
 from testapp.utils import BaseTest
 
@@ -221,6 +223,27 @@ class VipsIntegrationTest(BaseTest):
 
         # Should have processed without error
         self.assertTrue(m.image)
+
+    @override_settings(
+        IMAGEFIELD_FORMATS={
+            "testapp.model.image": {
+                "webp": webp(["default", ("thumbnail", (100, 100))]),
+                "avif": avif(["default", ("thumbnail", (100, 100))]),
+            }
+        }
+    )
+    def test_cmyk_with_profile_to_webp_and_avif(self):
+        """WebP and AVIF convert CMYK through its profile, like JPEG"""
+        m = Model.objects.create(image="cmyk-profile.jpg")
+        for spec in ("webp", "avif"):
+            with self.subTest(spec=spec):
+                path = os.path.join(settings.MEDIA_ROOT, m.image.process(spec))
+                with Image.open(path) as image:
+                    self.assertEqual(image.mode, "RGB")
+                    for actual, expected in zip(
+                        image.getpixel((5, 5)), (9, 223, 222), strict=True
+                    ):
+                        self.assertAlmostEqual(actual, expected, delta=8)
 
     def test_thumbnail_generation(self):
         """Thumbnails should be generated correctly with vips."""

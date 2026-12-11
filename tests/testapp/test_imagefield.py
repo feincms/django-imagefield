@@ -20,7 +20,7 @@ from django.db import models
 from django.test import Client, TransactionTestCase
 from django.test.utils import isolate_apps, override_settings
 from django.urls import reverse
-from PIL import Image
+from PIL import Image, ImageCms
 
 from imagefield.avif import avif
 from imagefield.fields import (
@@ -633,6 +633,57 @@ class Test(BaseTest):
                 with Image.open(os.path.join(root, fname)) as out:
                     self.assertEqual(out.format, fname.rsplit(".", 1)[1].upper())
                     self.assertEqual(out.size, (20, 20))
+
+    @override_settings(
+        IMAGEFIELD_FORMATS={
+            "testapp.model.image": {
+                "webp": webp(["default", ("thumbnail", (100, 100))]),
+                "avif": avif(["default", ("thumbnail", (100, 100))]),
+            }
+        }
+    )
+    def test_cmyk_with_profile_to_webp_and_avif(self):
+        """WebP and AVIF convert CMYK through its profile, like JPEG"""
+        m = Model.objects.create(image="cmyk-profile.jpg")
+        for spec in ("webp", "avif"):
+            with self.subTest(spec=spec):
+                path = os.path.join(settings.MEDIA_ROOT, m.image.process(spec))
+                with Image.open(path) as image:
+                    self.assertEqual(image.mode, "RGB")
+                    # No CMYK profile on RGB data; the AVIF writer adds sRGB
+                    if profile := image.info.get("icc_profile"):
+                        self.assertEqual(
+                            ImageCms.ImageCmsProfile(
+                                io.BytesIO(profile)
+                            ).profile.xcolor_space,
+                            "RGB ",
+                        )
+                    for actual, expected in zip(
+                        image.getpixel((5, 5)), (9, 223, 222), strict=True
+                    ):
+                        self.assertAlmostEqual(actual, expected, delta=8)
+
+    @override_settings(
+        IMAGEFIELD_FORMATS={
+            "testapp.model.image": {
+                "webp": webp(["default", ("thumbnail", (100, 100))]),
+            }
+        }
+    )
+    def test_gray_with_alpha_to_webp(self):
+        """Gray images with transparency keep it in WebP"""
+        name = "gray-alpha.png"
+        Image.new("LA", (50, 50), (128, 100)).save(
+            os.path.join(settings.MEDIA_ROOT, name)
+        )
+        try:
+            m = Model.objects.create(image=name)
+            path = os.path.join(settings.MEDIA_ROOT, m.image.process("webp"))
+            with Image.open(path) as image:
+                self.assertEqual(image.mode, "RGBA")
+                self.assertEqual(image.getpixel((5, 5)), (128, 128, 128, 100))
+        finally:
+            os.remove(os.path.join(settings.MEDIA_ROOT, name))
 
     def test_websafe_gif(self):
         WebsafeImage.objects.create(image="python-logo.gif")

@@ -47,6 +47,7 @@ def default(get_image):
             "process_gif",
             "process_png",
             "process_jpeg",
+            "process_webp_avif",
             "autorotate",
         ],
         get_image,
@@ -98,6 +99,30 @@ def _convert_to_rgb(image, context):
         )
     except (OSError, ImageCms.PyCMSError):
         return image.convert("RGB")
+
+
+@register_pillow
+def process_webp_avif(get_image):
+    """Convert CMYK and gray images to sRGB for WebP and AVIF
+
+    Pillow writes both as RGB(A). Left to Pillow, CMYK is converted without
+    its profile and the profile is still embedded, so the colours are wrong.
+    Transparency is kept.
+    """
+
+    def processor(image, context):
+        if context.save_kwargs["format"] in {"WEBP", "AVIF"} and image.mode in {
+            "CMYK",
+            "L",
+            "LA",
+        }:
+            alpha = image.getchannel("A") if image.mode == "LA" else None
+            image = _convert_to_rgb(image, context)
+            if alpha is not None:
+                image.putalpha(alpha)
+        return get_image(image, context)
+
+    return processor
 
 
 @register_pillow
